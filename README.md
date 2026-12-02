@@ -6,6 +6,8 @@
 
 Sunpatch Garden — a complete original gardening game: plant, water and harvest across four seasons.
 
+12 beds, 12 crops (including a 1-day Pea Shoot, a slow 7-day Chili, and winter-only Frostberry), a 3-day weather forecast (rain waters free, sun dries soil faster), a 6-pour watering can that refills at the well, per-bed moisture meters, and crops that grow fast in their favourite season and slow — or dormant — out of it.
+
 ## Run it
 
 ```sh

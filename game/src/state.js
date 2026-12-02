@@ -2,11 +2,12 @@
 // Pure data and rules — no drawing, no input, no sound. A seeded RNG
 // (mulberry32) drives weather and weeds so ?seed=N replays the same year.
 
-import { CROPS, cropById, growthStage, isMature, salePrice } from './crops.js';
+import { CROPS, cropById, growthRate, growthStage, isMature, salePrice } from './crops.js';
 
 export const DAYS_PER_SEASON = 7;
 export const SEASON_GOAL = 150; // coins to earn from sales before the season ends
 export const PLOT_COUNT = 12;
+export const CAN_MAX = 6; // pours per watering can; refills at the well / day start
 export const WEATHERS = ['sunny', 'cloudy', 'rainy'];
 
 // Per-season weather odds: [sunny, cloudy, rainy].
@@ -57,7 +58,8 @@ export function createGame(seed) {
     seasonEarned: 0, // coins earned from sales this season (season goal)
     selectedTool: 'water', // 'water' | 'seeds' | 'shovel' | 'harvest'
     selectedSeed: 'lettuce',
-    seeds: { lettuce: 4, radish: 4, strawberry: 2, carrot: 2, tomato: 2, sunflower: 2, corn: 1, pumpkin: 1 },
+    can: CAN_MAX, // pours left in the watering can
+    seeds: { lettuce: 4, radish: 4, pea: 4, strawberry: 2, carrot: 2, tomato: 2, sunflower: 2, corn: 1, chili: 1, pumpkin: 1, blueberry: 1, frostberry: 2 },
     harvest: {},
     plots: [],
     forecast: [],
@@ -71,6 +73,22 @@ export function createGame(seed) {
 
 export function weatherToday(state) {
   return state.forecast[state.day - 1];
+}
+
+// Weather for the next `n` days (null past the week's end).
+export function forecastAhead(state, n) {
+  const out = [];
+  for (let i = 1; i <= n; i++) {
+    const idx = state.day - 1 + i;
+    out.push(idx < state.forecast.length ? state.forecast[idx] : null);
+  }
+  return out;
+}
+
+// Refill the watering can at the well (also refilled every morning).
+export function refillCan(state) {
+  state.can = CAN_MAX;
+  return { ok: true, message: `Can refilled at the well (${CAN_MAX}/${CAN_MAX}).`, kind: 'water' };
 }
 
 export function yearDay(state) {
@@ -102,8 +120,10 @@ export function waterAt(state, index) {
   const plot = state.plots[index];
   if (!plot) return { ok: false, message: 'No bed there.' };
   if (plot.weed) return { ok: false, message: 'Clear the weeds first — they drink the water.' };
+  if (state.can <= 0) return { ok: false, message: 'Can is empty — press R to refill it at the well.' };
+  state.can -= 1;
   plot.moisture = 2; // a good soak lasts two days
-  return { ok: true, message: plot.crop ? `Watered the ${cropById(plot.crop).name}.` : 'Watered the soil — ready for seeds.', kind: 'water' };
+  return { ok: true, message: plot.crop ? `Watered the ${cropById(plot.crop).name} (${state.can}/${CAN_MAX} pours left).` : `Watered the soil — ready for seeds (${state.can}/${CAN_MAX} left).`, kind: 'water' };
 }
 
 export function harvestAt(state, index) {
@@ -167,24 +187,35 @@ export function sellAll(state) {
 // weeds sprout on empty beds, the calendar rolls on. ---
 
 export function endDay(state) {
-  const rain = weatherToday(state) === 'rainy';
+  const today = weatherToday(state);
+  const rain = today === 'rainy';
+  const sunny = today === 'sunny';
   let grew = 0;
   let ripened = 0;
   let stalled = 0;
+  let dormant = 0;
   for (const plot of state.plots) {
     if (rain) plot.moisture = 2;
     if (!plot.crop) continue;
     const crop = cropById(plot.crop);
     const wasMature = isMature(crop, plot.progress);
-    if (plot.moisture > 0) {
-      plot.progress += 1;
+    const rate = growthRate(crop, state.season);
+    if (rate === 0) {
+      dormant += 1; // season-locked crop waits out the wrong season
+    } else if (plot.moisture > 0) {
+      plot.progress += rate;
       plot.moisture -= 1;
       grew += 1;
       if (!wasMature && isMature(crop, plot.progress)) ripened += 1;
     } else {
       stalled += 1;
     }
+    // Sunny days bake the soil: one extra moisture lost per bed.
+    if (sunny && plot.moisture > 0) plot.moisture -= 1;
   }
+  // Sunny days dry even empty beds; rain refills the can.
+  if (sunny) for (const plot of state.plots) if (!plot.crop && plot.moisture > 0) plot.moisture -= 1;
+  if (rain) state.can = CAN_MAX;
   let weeds = 0;
   for (const plot of state.plots) {
     if (!plot.crop && !plot.weed && state.rng() < 0.12) {
@@ -202,18 +233,23 @@ export function endDay(state) {
     state.forecast = rollForecast(state.rng, state.season);
     seasonChanged = true;
   }
+  state.can = CAN_MAX; // a fresh can every morning
   const parts = [];
   if (rain) parts.push('Rain watered every bed');
+  if (sunny) parts.push('Hot sun dried the soil');
   if (grew > 0) parts.push(`${grew} crop${grew > 1 ? 's' : ''} grew`);
   if (ripened > 0) parts.push(`${ripened} ripened`);
   if (stalled > 0) parts.push(`${stalled} thirsty — no water, no growth`);
+  if (dormant > 0) parts.push(`${dormant} dormant — wrong season`);
   if (weeds > 0) parts.push(`${weeds} weed${weeds > 1 ? 's' : ''} sprouted`);
   if (seasonChanged) parts.push('A new season begins');
   return {
     rain,
+    sunny,
     grew,
     ripened,
     stalled,
+    dormant,
     weeds,
     seasonChanged,
     message: parts.length > 0 ? parts.join(' · ') : 'A quiet night in the garden.',

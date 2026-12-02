@@ -46,12 +46,12 @@ export function applyShot(state, ui, name) {
     state.seasonEarned = 64;
     state.forecast = ['sunny', 'cloudy', 'sunny', 'rainy', 'sunny', 'cloudy', 'sunny'];
     arrangePlots(state, [
-      ['lettuce', 2, 1], ['tomato', 2, 2], ['strawberry', 2, 1], ['radish', 1, 0],
-      ['carrot', 2, 2], ['sunflower', 3, 1], ['pumpkin', 4, 2], ['corn', 5, 0],
-      ['lettuce', 1, 2], ['radish', 2, 1], ['strawberry', 0, 2], ['tomato', 1, 0],
+      ['lettuce', 2, 1], ['tomato', 2, 2], ['strawberry', 2, 1], ['pea', 1, 0],
+      ['carrot', 2, 2], ['sunflower', 3, 1], ['pumpkin', 4, 2], ['chili', 3, 0],
+      ['lettuce', 1, 2], ['radish', 2, 1], ['blueberry', 2, 2], ['frostberry', 1, 0],
     ]);
-    stockSeeds(state, { lettuce: 6, radish: 5, strawberry: 4, carrot: 4, tomato: 3, sunflower: 3, corn: 2, pumpkin: 2 });
-    stockHarvest(state, { lettuce: 3, tomato: 2, strawberry: 4, radish: 2 });
+    stockSeeds(state, { lettuce: 6, radish: 5, pea: 4, strawberry: 4, carrot: 4, tomato: 3, sunflower: 3, corn: 2, chili: 2, pumpkin: 2, blueberry: 2, frostberry: 2 });
+    stockHarvest(state, { lettuce: 3, tomato: 2, strawberry: 4, radish: 2, pea: 2 });
     ui.toast = { text: 'Welcome to Sunpatch Garden — water the thirsty beds!', until: performance.now() + 60000 };
     parkCanOver(ui, 0);
   } else if (name === 'plant') {
@@ -62,11 +62,11 @@ export function applyShot(state, ui, name) {
     state.seasonEarned = 0;
     state.forecast = ['sunny', 'sunny', 'cloudy', 'rainy', 'sunny', 'cloudy', 'sunny'];
     arrangePlots(state, [
-      ['lettuce', 0, 2], ['radish', 0, 2], ['strawberry', 1, 2], ['carrot', 0, 1],
-      ['tomato', 1, 2], ['sunflower', 0, 2], null, null,
-      ['lettuce', 1, 2], ['radish', 1, 1], null, null,
+      ['lettuce', 0, 2], ['radish', 0, 2], ['strawberry', 1, 2], ['pea', 0, 1],
+      ['tomato', 1, 2], ['sunflower', 0, 2], ['chili', 0, 2], null,
+      ['lettuce', 1, 2], ['radish', 1, 1], ['frostberry', 0, 2], null,
     ]);
-    stockSeeds(state, { lettuce: 3, radish: 3, strawberry: 1, carrot: 2, tomato: 1, sunflower: 2, corn: 1, pumpkin: 1 });
+    stockSeeds(state, { lettuce: 3, radish: 3, pea: 3, strawberry: 1, carrot: 2, tomato: 1, sunflower: 2, corn: 1, chili: 1, pumpkin: 1, blueberry: 1, frostberry: 2 });
     ui.toast = { text: 'Planted Lettuce. Water it!', until: performance.now() + 60000 };
     parkCanOver(ui, 2);
   } else if (name === 'harvest') {
@@ -77,12 +77,12 @@ export function applyShot(state, ui, name) {
     state.seasonEarned = 112;
     state.forecast = ['sunny', 'sunny', 'cloudy', 'sunny', 'rainy', 'sunny', 'cloudy'];
     arrangePlots(state, [
-      ['tomato', 4, 1], ['sunflower', 5, 0], ['corn', 5, 2], ['lettuce', 2, 1],
+      ['tomato', 4, 1], ['sunflower', 5, 0], ['corn', 5, 2], ['chili', 7, 1],
       ['tomato', 3, 2], ['sunflower', 4, 1], ['corn', 4, 0], ['pumpkin', 5, 1],
-      ['strawberry', 3, 0], ['carrot', 3, 2], ['tomato', 4, 1], ['sunflower', 5, 2],
+      ['strawberry', 3, 0], ['carrot', 3, 2], ['tomato', 4, 1], ['chili', 5, 2],
     ]);
-    stockSeeds(state, { lettuce: 2, radish: 2, strawberry: 1, carrot: 2, tomato: 1, sunflower: 1, corn: 1, pumpkin: 1 });
-    stockHarvest(state, { lettuce: 2, tomato: 5, sunflower: 4, corn: 3, strawberry: 3, carrot: 2, pumpkin: 1 });
+    stockSeeds(state, { lettuce: 2, radish: 2, pea: 2, strawberry: 1, carrot: 2, tomato: 1, sunflower: 1, corn: 1, chili: 1, pumpkin: 1, blueberry: 1, frostberry: 1 });
+    stockHarvest(state, { lettuce: 2, tomato: 5, sunflower: 4, corn: 3, strawberry: 3, carrot: 2, pumpkin: 1, chili: 2 });
     ui.toast = { text: 'Harvested a Tomato! Sell the basket before the season ends.', until: performance.now() + 60000 };
     parkCanOver(ui, 0);
   } else if (name === 'seasons') {
@@ -93,12 +93,12 @@ export function applyShot(state, ui, name) {
     state.seasonEarned = 138;
     state.forecast = ['cloudy', 'rainy', 'sunny', 'cloudy', 'rainy', 'sunny', 'cloudy'];
     arrangePlots(state, [
-      ['pumpkin', 6, 1], ['carrot', 3, 0], ['pumpkin', 4, 2], ['carrot', 2, 1],
+      ['pumpkin', 6, 1], ['carrot', 3, 0], ['pumpkin', 4, 2], ['blueberry', 6, 1],
       ['lettuce', 2, 2], ['tomato', 4, 0], ['carrot', 3, 1], ['pumpkin', 3, 2],
-      ['radish', 2, 1], ['strawberry', 3, 0], ['carrot', 1, 2], ['pumpkin', 5, 1],
+      ['radish', 2, 1], ['blueberry', 4, 0], ['carrot', 1, 2], ['pumpkin', 5, 1],
     ]);
-    stockSeeds(state, { lettuce: 2, radish: 3, strawberry: 1, carrot: 3, tomato: 1, sunflower: 1, corn: 1, pumpkin: 2 });
-    stockHarvest(state, { carrot: 4, pumpkin: 2, lettuce: 1, radish: 2 });
+    stockSeeds(state, { lettuce: 2, radish: 3, pea: 2, strawberry: 1, carrot: 3, tomato: 1, sunflower: 1, corn: 1, chili: 1, pumpkin: 2, blueberry: 2, frostberry: 1 });
+    stockHarvest(state, { carrot: 4, pumpkin: 2, lettuce: 1, radish: 2, blueberry: 3 });
     ui.toast = { text: 'Autumn, day 6 — one day left to hit the season goal!', until: performance.now() + 60000 };
     parkCanOver(ui, 0);
   }

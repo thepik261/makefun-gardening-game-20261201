@@ -31,7 +31,7 @@ const ctx = canvas.getContext('2d');
 attachInput(canvas, state, ui, audio);
 
 // Test hook: the play-test reads state and hit regions through this.
-window.__sunpatch = { state, ui, version: 'sunpatch-1.0.0' };
+window.__sunpatch = { state, ui, version: 'sunpatch-1.1.0' };
 
 function stepParticles(dt) {
   for (const p of ui.particles) {

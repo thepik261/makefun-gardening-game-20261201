@@ -4,7 +4,7 @@
 // with particles, a sound and a toast line.
 
 import { CROPS, cropById } from './crops.js';
-import { buySeed, endDay, harvestAt, plantAt, sellAll, shovelAt, waterAt } from './state.js';
+import { buySeed, endDay, harvestAt, plantAt, refillCan, sellAll, shovelAt, waterAt } from './state.js';
 import { hitRegions, hoverAt, plotRect } from './render.js';
 
 function burst(ui, x, y, color, count) {
@@ -173,6 +173,12 @@ export function attachInput(canvas, state, ui, audio) {
     }
     if (key === 'h') {
       ui.help = !ui.help;
+      return;
+    }
+    if (key === 'r') {
+      const result = refillCan(state);
+      say(ui, result.message);
+      audio.water();
       return;
     }
     if (key === 'm') {

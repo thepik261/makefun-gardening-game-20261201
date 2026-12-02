@@ -2,8 +2,8 @@
 // Layout, hit regions and all plant art live here. No game rules here —
 // state.js owns those; this file only draws what state.js describes.
 
-import { CROPS, SEASON_NAMES, cropById, growthStage, isMature, salePrice, daysLeft } from './crops.js';
-import { DAYS_PER_SEASON, SEASON_GOAL, weatherToday, yearDay, seasonGoalProgress } from './state.js';
+import { CROPS, SEASON_NAMES, cropById, growthStage, isMature, salePrice, daysLeft, seasonTag, isDormant } from './crops.js';
+import { CAN_MAX, DAYS_PER_SEASON, SEASON_GOAL, weatherToday, yearDay, seasonGoalProgress, forecastAhead } from './state.js';
 
 export const LAYOUT = {
   W: 1280,
@@ -43,22 +43,34 @@ export function plotRect(index) {
   };
 }
 
+// One palette per season, so a season change is visible at a glance.
+export const SEASON_PALETTES = [
+  { skyTop: '#8fc3e8', skyMid: '#a8d18a', ground: '#4c7a38', header: '#2c5233', grass: '#5d8a44' }, // Spring
+  { skyTop: '#7fb8e8', skyMid: '#c9d67a', ground: '#5a7a2e', header: '#4a6b1f', grass: '#6d9a3a' }, // Summer
+  { skyTop: '#e8b878', skyMid: '#c98a4a', ground: '#7a5a2e', header: '#6b4423', grass: '#8a6a35' }, // Autumn
+  { skyTop: '#b8d0e8', skyMid: '#dfe8f0', ground: '#5a6e7a', header: '#2f4a5e', grass: '#7a94a0' }, // Winter
+];
+
+export function seasonPalette(state) {
+  return SEASON_PALETTES[state.season];
+}
+
 // Every clickable region, in one place, so drawing and input agree.
 export function hitRegions(state) {
   const regions = {
     endDay: { x: 1124, y: 10, w: 144, h: 34 },
-    sell: { x: 900, y: 558, w: 356, h: 28 },
+    sell: { x: 900, y: 572, w: 356, h: 22 },
     tools: [],
     seedRows: [],
     plots: [],
   };
-  const toolY = 616;
+  const toolY = 626;
   const toolW = 83;
   for (let i = 0; i < TOOLS.length; i++) {
-    regions.tools.push({ tool: TOOLS[i].id, rect: { x: 900 + i * (toolW + 8), y: toolY, w: toolW, h: 40 } });
+    regions.tools.push({ tool: TOOLS[i].id, rect: { x: 900 + i * (toolW + 8), y: toolY, w: toolW, h: 34 } });
   }
   for (let i = 0; i < CROPS.length; i++) {
-    regions.seedRows.push({ id: CROPS[i].id, rect: { x: 900, y: 238 + i * 21, w: 356, h: 21 } });
+    regions.seedRows.push({ id: CROPS[i].id, rect: { x: 900, y: 238 + i * 18, w: 356, h: 18 } });
   }
   for (let i = 0; i < state.plots.length; i++) {
     regions.plots.push({ index: i, rect: plotRect(i) });
@@ -340,6 +352,87 @@ function drawMature(ctx, cx, cy, crop) {
       ctx.ellipse(cx + dx * 0.4, cy - 2, 8, 20, 0, -Math.PI / 2, Math.PI / 2);
       ctx.stroke();
     }
+  } else if (c === 'pea') {
+    ctx.strokeStyle = crop.leaf;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + 10);
+    ctx.quadraticCurveTo(cx - 8, cy - 20, cx + 2, cy - 44);
+    ctx.stroke();
+    leaf(ctx, cx, cy - 20, 26, -2.4, crop.leaf);
+    leaf(ctx, cx, cy - 20, 26, -0.7, crop.leaf);
+    ctx.fillStyle = crop.fruit;
+    for (const [dx, dy] of [[-10, -8], [10, -16], [0, -30]]) {
+      ctx.beginPath();
+      ctx.ellipse(cx + dx, cy + dy, 6, 11, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    for (const [dx, dy] of [[-10, -12], [10, -20], [0, -34]]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (c === 'chili') {
+    ctx.fillStyle = crop.leaf;
+    for (const [dx, dy, r] of [[-16, -6, 15], [16, -6, 15], [0, -18, 17]]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = crop.fruit;
+    for (const [dx, dy, a] of [[-12, 4, 0.5], [10, -2, -0.4], [0, -14, 0.9]]) {
+      ctx.save();
+      ctx.translate(cx + dx, cy + dy);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (c === 'blueberry') {
+    ctx.fillStyle = crop.leaf;
+    for (const [dx, dy, r] of [[-18, -4, 16], [18, -4, 16], [0, -18, 18]]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = crop.fruit;
+    for (const [dx, dy] of [[-14, 2], [12, -4], [0, -14], [16, 4], [-4, -20]]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#8fa8e8';
+    for (const [dx, dy] of [[-16, 0], [10, -6]]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (c === 'frostberry') {
+    ctx.fillStyle = crop.leaf;
+    for (const [dx, dy, r] of [[-16, -6, 15], [16, -6, 15], [0, -16, 17]]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    for (const [dx, dy] of [[-14, -16], [12, -20], [0, -26]]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = crop.fruit;
+    for (const [dx, dy] of [[-13, 2], [11, -2], [0, -12]]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx - 15, cy, 2, 0, Math.PI * 2);
+    ctx.arc(cx + 9, cy - 4, 2, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
@@ -444,7 +537,8 @@ function drawToolIcon(ctx, tool, x, y, s) {
 
 function drawHeader(ctx, state) {
   const h = LAYOUT.header;
-  ctx.fillStyle = '#2c5233';
+  const pal = seasonPalette(state);
+  ctx.fillStyle = pal.header;
   ctx.fillRect(h.x, h.y, h.w, h.h);
   ctx.fillStyle = '#79b34a';
   ctx.fillRect(0, h.h - 4, h.w, 4);
@@ -466,9 +560,18 @@ function drawHeader(ctx, state) {
   const seasonName = SEASON_NAMES[state.season];
   text(ctx, `${seasonName} · Day ${state.day} of ${DAYS_PER_SEASON}`, 640, 26, 17, '#ffffff', 'bold');
   text(ctx, `Year ${state.year} · Day ${yearDay(state)} of 28`, 640, 44, 12, '#bfe3a8');
-  // Weather today
+  // Weather today + next 2 days (forecast glyphs).
   drawWeatherGlyph(ctx, weatherToday(state), 920, 24, 15);
   text(ctx, weatherToday(state), 940, 32, 15, '#ffffff', 'bold');
+  const ahead = forecastAhead(state, 2);
+  let fx = 940;
+  text(ctx, 'next:', 940, 47, 11, '#bfe3a8');
+  fx = 972;
+  for (const w of ahead) {
+    if (!w) break;
+    drawWeatherGlyph(ctx, w, fx + 7, 43, 8);
+    fx += 24;
+  }
   // End Day button
   const r = hitRegions(state).endDay;
   const hover = false;
@@ -504,6 +607,10 @@ function drawCalendar(ctx, state) {
     drawWeatherGlyph(ctx, state.forecast[d], cx + cellW / 2, cy + 36, 11);
     if (isToday) text(ctx, 'TODAY', cx + cellW / 2, cy + 52, 8, '#a87c1f', 'bold', 'center');
   }
+  // Short forecast: tomorrow and the day after, in words.
+  const ahead = forecastAhead(state, 2);
+  const words = ahead.filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1));
+  text(ctx, words.length > 0 ? `Forecast — tomorrow: ${words[0]}${words[1] ? ` · +2d: ${words[1]}` : ''}` : 'Forecast — week ends tomorrow', x + 14, y + 104, 12, '#6b5a3a', 'bold');
 }
 
 function drawGoal(ctx, state) {
@@ -528,38 +635,38 @@ function drawGoal(ctx, state) {
 function drawSeedShop(ctx, state) {
   const x = LAYOUT.sidebar.x;
   const y = 212;
-  panel(ctx, x, y, 380, 200, '#f7f0da');
+  panel(ctx, x, y, 380, 248, '#f7f0da');
   text(ctx, 'SEED SHOP — click to buy 1', x + 14, y + 22, 14, '#2c5233', 'bold');
   text(ctx, 'Q / E cycle seed', x + 366, y + 22, 11, '#6b5a3a', '', 'right');
   for (let i = 0; i < CROPS.length; i++) {
     const crop = CROPS[i];
-    const ry = 238 + i * 21;
+    const ry = 238 + i * 18;
     const selected = state.selectedSeed === crop.id;
     if (selected) {
       ctx.fillStyle = '#ffe9a8';
-      rr(ctx, x + 6, ry - 1, 368, 21, 5);
+      rr(ctx, x + 6, ry - 1, 368, 18, 5);
       ctx.fill();
     }
     ctx.fillStyle = crop.fruit;
     ctx.beginPath();
-    ctx.arc(x + 20, ry + 9, 6, 0, Math.PI * 2);
+    ctx.arc(x + 20, ry + 8, 6, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = crop.accent;
     ctx.lineWidth = 1;
     ctx.stroke();
-    text(ctx, crop.name, x + 32, ry + 14, 13, '#26301f', selected ? 'bold' : '');
-    text(ctx, `${crop.days}d`, x + 128, ry + 14, 12, '#6b5a3a');
-    const fav = SEASON_NAMES[crop.season];
-    text(ctx, crop.season === state.season ? '★ +50% now' : fav, x + 168, ry + 14, 12, crop.season === state.season ? '#b32738' : '#8a7a5a', crop.season === state.season ? 'bold' : '');
-    text(ctx, `×${state.seeds[crop.id] || 0}`, x + 268, ry + 14, 13, '#26301f', 'bold');
-    text(ctx, `${crop.seedPrice}¢`, x + 310, ry + 14, 13, '#8a6d1f', 'bold');
-    text(ctx, 'BUY', x + 350, ry + 14, 11, '#2c5233', 'bold', 'right');
+    text(ctx, crop.name, x + 32, ry + 13, 12, '#26301f', selected ? 'bold' : '');
+    text(ctx, `${crop.days}d`, x + 122, ry + 13, 11, '#6b5a3a');
+    const tag = seasonTag(crop, state.season);
+    text(ctx, tag, x + 150, ry + 13, 11, tag.startsWith('★') ? '#b32738' : tag.startsWith('✕') ? '#8a7a5a' : '#6b5a3a', tag.startsWith('★') ? 'bold' : '');
+    text(ctx, `×${state.seeds[crop.id] || 0}`, x + 258, ry + 13, 12, '#26301f', 'bold');
+    text(ctx, `${crop.seedPrice}¢`, x + 300, ry + 13, 12, '#8a6d1f', 'bold');
+    text(ctx, 'BUY', x + 350, ry + 13, 11, '#2c5233', 'bold', 'right');
   }
 }
 
 function drawHarvest(ctx, state) {
   const x = LAYOUT.sidebar.x;
-  const y = 418;
+  const y = 466;
   panel(ctx, x, y, 380, 134, '#f7f0da');
   text(ctx, 'HARVEST BASKET', x + 14, y + 22, 14, '#2c5233', 'bold');
   let totalValue = 0;
@@ -567,24 +674,23 @@ function drawHarvest(ctx, state) {
   text(ctx, totalValue > 0 ? `worth ${totalValue}¢` : 'empty — pick ripe crops', x + 366, y + 22, 12, '#6b5a3a', '', 'right');
   for (let i = 0; i < CROPS.length; i++) {
     const crop = CROPS[i];
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const cx = x + 14 + col * 182;
-    const cy = y + 34 + row * 26;
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const cx = x + 14 + col * 122;
+    const cy = y + 30 + row * 18;
     const n = state.harvest[crop.id] || 0;
     ctx.fillStyle = n > 0 ? '#ffffff' : '#efe6c8';
-    rr(ctx, cx, cy, 172, 22, 5);
+    rr(ctx, cx, cy, 116, 16, 5);
     ctx.fill();
     ctx.strokeStyle = '#d8cba8';
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = crop.fruit;
     ctx.beginPath();
-    ctx.arc(cx + 12, cy + 11, 6, 0, Math.PI * 2);
+    ctx.arc(cx + 10, cy + 8, 5, 0, Math.PI * 2);
     ctx.fill();
-    text(ctx, crop.name, cx + 24, cy + 15, 12, '#26301f', n > 0 ? 'bold' : '');
-    text(ctx, `×${n}`, cx + 110, cy + 15, 12, n > 0 ? '#26301f' : '#a89a78', 'bold');
-    text(ctx, n > 0 ? `${salePrice(crop, state.season)}¢ ea` : '—', cx + 164, cy + 15, 11, '#8a6d1f', '', 'right');
+    text(ctx, crop.name, cx + 20, cy + 12, 11, '#26301f', n > 0 ? 'bold' : '');
+    text(ctx, `×${n}`, cx + 108, cy + 12, 11, n > 0 ? '#26301f' : '#a89a78', 'bold', 'right');
   }
   const r = hitRegions(state).sell;
   ctx.fillStyle = '#3f7fd0';
@@ -593,16 +699,16 @@ function drawHarvest(ctx, state) {
   ctx.strokeStyle = '#2b5a94';
   ctx.lineWidth = 2;
   ctx.stroke();
-  text(ctx, 'Sell All Harvest', r.x + r.w / 2, r.y + 20, 15, '#ffffff', 'bold', 'center');
+  text(ctx, 'Sell All Harvest', r.x + r.w / 2, r.y + 16, 14, '#ffffff', 'bold', 'center');
 }
 
 function drawToolbelt(ctx, state) {
   const x = LAYOUT.sidebar.x;
-  const y = 592;
-  panel(ctx, x, y, 380, 68, '#f7f0da');
-  text(ctx, 'TOOLBELT — keys 1–4', x + 14, y + 20, 13, '#2c5233', 'bold');
+  const y = 606;
+  panel(ctx, x, y, 380, 58, '#f7f0da');
+  text(ctx, 'TOOLBELT — keys 1–4', x + 14, y + 18, 13, '#2c5233', 'bold');
   const seed = cropById(state.selectedSeed);
-  text(ctx, `Planting: ${seed ? seed.name : '—'}`, x + 366, y + 20, 12, '#6b5a3a', '', 'right');
+  text(ctx, `Can ${state.can}/${CAN_MAX} · Planting: ${seed ? seed.name : '—'}`, x + 366, y + 18, 12, state.can === 0 ? '#b32738' : '#6b5a3a', state.can === 0 ? 'bold' : '', 'right');
   const regions = hitRegions(state).tools;
   for (let i = 0; i < TOOLS.length; i++) {
     const tool = TOOLS[i];
@@ -614,21 +720,34 @@ function drawToolbelt(ctx, state) {
     ctx.strokeStyle = selected ? '#f5b81e' : '#d8cba8';
     ctx.lineWidth = selected ? 3 : 1;
     ctx.stroke();
-    drawToolIcon(ctx, tool.id, r.x + r.w / 2, r.y + 13, 0.8);
-    text(ctx, tool.name, r.x + r.w / 2, r.y + 33, 10, '#26301f', selected ? 'bold' : '', 'center');
-    text(ctx, `[${tool.key}]`, r.x + r.w - 6, r.y + 11, 9, '#8a7a5a', '', 'right');
+    drawToolIcon(ctx, tool.id, r.x + r.w / 2, r.y + 11, 0.7);
+    text(ctx, tool.name, r.x + r.w / 2, r.y + 28, 10, '#26301f', selected ? 'bold' : '', 'center');
+    text(ctx, `[${tool.key}]`, r.x + r.w - 6, r.y + 10, 9, '#8a7a5a', '', 'right');
+    if (tool.id === 'water') {
+      // Can fill bar under the watering-can icon.
+      const bw = r.w - 16;
+      ctx.fillStyle = '#d8e8f4';
+      rr(ctx, r.x + 8, r.y + r.h - 6, bw, 3, 2);
+      ctx.fill();
+      ctx.fillStyle = state.can === 0 ? '#d42a1e' : '#3f7fd0';
+      if (state.can > 0) {
+        rr(ctx, r.x + 8, r.y + r.h - 6, Math.max(4, (bw * state.can) / CAN_MAX), 3, 2);
+        ctx.fill();
+      }
+    }
   }
 }
 
 function drawHints(ctx) {
   const x = LAYOUT.sidebar.x;
-  text(ctx, 'Click a bed to use the tool · Space = End Day', x + 2, 678, 12, '#dcebc8');
-  text(ctx, 'H help · M mute · water carries 2 days', x + 2, 696, 12, '#bfe3a8');
+  text(ctx, 'Click a bed to use the tool · Space = End Day · R = refill can', x + 2, 678, 12, '#dcebc8');
+  text(ctx, 'Sunny dries soil · rain waters free · in-season grows fast', x + 2, 696, 11, '#bfe3a8');
 }
 
 function drawGarden(ctx, state, ui) {
   const g = LAYOUT.garden;
-  ctx.fillStyle = '#5d8a44';
+  const pal = seasonPalette(state);
+  ctx.fillStyle = pal.grass;
   rr(ctx, g.x - 4, g.y - 4, g.w + 8, g.h + 8, 12);
   ctx.fill();
   // Grass tufts for texture.
@@ -678,16 +797,35 @@ function drawGarden(ctx, state, ui) {
         rr(ctx, cx - 34, r.y + 12, 68, 22, 11);
         ctx.fill();
         text(ctx, 'RIPE!', cx, r.y + 28, 13, '#5a3a00', 'bold', 'center');
+      } else if (isDormant(crop, state.season)) {
+        text(ctx, `${crop.name} · dormant`, cx, r.y + 26, 13, '#cfe3f0', 'bold', 'center');
+        text(ctx, `waits for ${SEASON_NAMES[crop.season]}`, cx, r.y + 44, 11, '#e8d9b8', '', 'center');
       } else {
-        text(ctx, `${crop.name} · ${plot.progress}/${crop.days}d`, cx, r.y + 26, 13, '#f4ead2', 'bold', 'center');
-        text(ctx, `stage ${stage + 1} of 4`, cx, r.y + 44, 11, '#e8d9b8', '', 'center');
+        text(ctx, `${crop.name} · ${Math.floor(plot.progress)}/${crop.days}d`, cx, r.y + 26, 13, '#f4ead2', 'bold', 'center');
+        text(ctx, crop.season === state.season ? 'in season · fast growth' : `stage ${stage + 1} of 4 · slow out of season`, cx, r.y + 44, 11, '#e8d9b8', '', 'center');
       }
     } else {
       text(ctx, 'empty bed', cx, cy, 13, '#c9a878', '', 'center');
     }
-    // Moisture drops, bottom-left of the bed.
-    if (plot.moisture >= 1) drop(ctx, r.x + 20, r.y + r.h - 22, 9);
-    if (plot.moisture >= 2) drop(ctx, r.x + 38, r.y + r.h - 22, 9);
+    // Moisture meter: two segments + a word, bottom-left of the bed.
+    const moistLabel = plot.moisture >= 2 ? 'SOAKED' : plot.moisture === 1 ? 'MOIST' : 'DRY';
+    const moistColor = plot.moisture >= 2 ? '#3fa7e0' : plot.moisture === 1 ? '#7fc4e8' : '#ffb3a0';
+    const barX = r.x + 14;
+    const barY = r.y + r.h - 20;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    rr(ctx, barX, barY, 52, 9, 4);
+    ctx.fill();
+    if (plot.moisture >= 1) {
+      ctx.fillStyle = '#3fa7e0';
+      rr(ctx, barX + 1, barY + 1, 24, 7, 3);
+      ctx.fill();
+    }
+    if (plot.moisture >= 2) {
+      ctx.fillStyle = '#3fa7e0';
+      rr(ctx, barX + 27, barY + 1, 24, 7, 3);
+      ctx.fill();
+    }
+    text(ctx, moistLabel, barX + 58, barY + 8, 10, moistColor, 'bold');
     if (plot.moisture === 0 && plot.crop) {
       text(ctx, 'thirsty!', r.x + r.w - 12, r.y + r.h - 16, 12, '#ffb3a0', 'bold', 'right');
     }
@@ -755,13 +893,16 @@ function drawHelp(ctx) {
     '',
     'Tools (click a bed, or press a key):',
     '  1  Watering Can — water a bed. Moisture lasts 2 days.',
+    '       The can holds 6 pours; press R to refill it at the well.',
+    '       It refills free every morning — and on rainy days.',
     '  2  Seeds — plant the selected seed. Q / E change the seed.',
     '  3  Shovel — clear weeds, or uproot a crop.',
     '  4  Harvest Hand — pick ripe crops into your basket.',
     '',
     'Days: a watered crop grows at day end; a thirsty one stalls.',
-    'Rain waters every bed for free. Weeds sprout on empty beds.',
-    'Crops sold in their favourite season pay +50%.',
+    'Rain waters every bed for free. Sunny days dry the soil faster.',
+    'Crops grow fast in their favourite season, slow out of season;',
+    'Frostberry only grows in Winter. Favourites pay +50% at market.',
     'Season goal: earn 150 coins before the season ends.',
     '',
     'Space — End Day      H — help      M — mute sound',
@@ -776,11 +917,12 @@ function drawHelp(ctx) {
 }
 
 export function drawGame(ctx, state, ui) {
-  // Sky/ground backdrop for the whole canvas.
+  // Sky/ground backdrop for the whole canvas — tinted by the season.
+  const pal = seasonPalette(state);
   const grad = ctx.createLinearGradient(0, 0, 0, LAYOUT.H);
-  grad.addColorStop(0, '#8fc3e8');
-  grad.addColorStop(0.12, '#a8d18a');
-  grad.addColorStop(1, '#4c7a38');
+  grad.addColorStop(0, pal.skyTop);
+  grad.addColorStop(0.12, pal.skyMid);
+  grad.addColorStop(1, pal.ground);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, LAYOUT.W, LAYOUT.H);
   drawHeader(ctx, state);
