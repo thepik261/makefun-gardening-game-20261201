@@ -1,0 +1,38 @@
+/* Sunpatch Garden — page chrome around the game canvas. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #1d3a24;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #f4ead2;
+}
+
+#wrap {
+  width: 1280px;
+  margin: 0 auto;
+  padding: 12px 0 20px;
+}
+
+#game {
+  display: block;
+  width: 1280px;
+  height: 720px;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  cursor: none;
+  background: #5d8a44;
+}
+
+#caption {
+  margin: 10px 4px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #cfe3b8;
+  text-align: center;
+}
